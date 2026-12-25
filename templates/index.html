@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='0.9.4') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='0.9.5') }}">
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +23,7 @@
       <button class="nav-tab" data-view="jobs">Activity <span id="jobCount" class="count hidden">0</span></button>
     </nav>
     <div class="system-pill"><span class="status-dot"></span><span id="systemStatus">Checking tools</span></div>
+    <button id="autoUpdates" class="button ghost hidden" title="Check official ClipHarbor releases in the background; apply verified updates only after a normal quit.">Auto-update: On</button>
     <button id="quitApp" class="button ghost hidden" title="Stop the local app. Closing a tab alone leaves downloads running.">Quit app</button>
   </header>
 
@@ -316,9 +317,9 @@
     <div id="projectList" class="project-list"></div>
   </dialog>
 
-  <script src="{{ url_for('static', filename='destinations.js', v='0.9.4') }}" defer></script>
-  <script src="{{ url_for('static', filename='download-destinations.js', v='0.9.4') }}" defer></script>
-  <script src="{{ url_for('static', filename='editor-layout.js', v='0.9.4') }}" defer></script>
-  <script src="{{ url_for('static', filename='app.js', v='0.9.4') }}" defer></script>
+  <script src="{{ url_for('static', filename='destinations.js', v='0.9.5') }}" defer></script>
+  <script src="{{ url_for('static', filename='download-destinations.js', v='0.9.5') }}" defer></script>
+  <script src="{{ url_for('static', filename='editor-layout.js', v='0.9.5') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v='0.9.5') }}" defer></script>
 </body>
 </html>

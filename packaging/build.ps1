@@ -14,7 +14,14 @@ try {
     }
     $AppVersion = & $Python -c "import runpy; print(runpy.run_path('../mediaforge/runtime.py')['VERSION'])"
     if ($LASTEXITCODE -ne 0 -or $AppVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Application version is invalid.' }
-    & $Python -m PyInstaller --noconfirm --distpath ..\dist --workpath ..\build ClipHarbor.spec
+    $BasePython = & $Python -c "import sys; assert sys.version_info >= (3,14), 'Windows release builds require Python 3.14 or newer'; print(sys.base_prefix)"
+    if ($LASTEXITCODE -ne 0) { throw 'Unsupported build interpreter.' }
+    $PythonLicense = Join-Path $BasePython 'LICENSE.txt'
+    if (-not (Test-Path -LiteralPath $PythonLicense)) { throw 'Python runtime license was not found.' }
+    Copy-Item -LiteralPath $PythonLicense -Destination 'vendor\licenses\Python-LICENSE.txt' -Force
+    & $Python -m pip check
+    if ($LASTEXITCODE -ne 0) { throw 'Build environment dependency check failed.' }
+    & $Python -m PyInstaller --clean --noconfirm --distpath ..\dist --workpath ..\build ClipHarbor.spec
     if ($LASTEXITCODE -ne 0) { throw 'Application bundle failed.' }
     New-Item -ItemType Directory -Force -Path '..\dist\ClipHarbor\browser-extension' | Out-Null
     $ExtensionFiles = Get-ChildItem -LiteralPath '..\browser-extension' -File

@@ -2,7 +2,7 @@
 
 ClipHarbor is a local, browser-based media downloader and non-destructive editor powered by `yt-dlp`, `ffprobe`, and `ffmpeg`.
 
-**Get started:** [Download the Windows installer](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.4/ClipHarbor-Setup-0.9.4-win-x64.exe)
+**Get started:** [Download the Windows installer](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.5/ClipHarbor-Setup-0.9.5-win-x64.exe)
 — no terminal needed. Or use the [automatic terminal setup](#zero-prerequisite-terminal-install)
 for Windows, macOS, or Linux; it installs missing components for you.
 
@@ -20,7 +20,7 @@ It is designed around a workflow rather than a collection of scripts:
 ## Requirements for manual source setup
 
 - Windows 10/11 x64 for the installer; source setup also supports macOS and Linux
-- Python 3.10+
+- Python 3.12+
 - `ffmpeg` and `ffprobe` on `PATH`
 - Node.js 22+ on `PATH` for YouTube JavaScript challenges
 - Python dependencies are installed by the commands below
@@ -32,7 +32,7 @@ installer or automatic terminal setup.
 
 ### Windows installer
 
-[Download ClipHarbor for Windows](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.4/ClipHarbor-Setup-0.9.4-win-x64.exe)
+[Download ClipHarbor for Windows](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.5/ClipHarbor-Setup-0.9.5-win-x64.exe)
 — or browse [all releases](https://github.com/CarlFriGauss/clipharbor/releases).
 Run the installer, then open **ClipHarbor** from the desktop or Start menu.
 No terminal or separate runtime setup is needed. On first launch, a setup window
@@ -41,7 +41,9 @@ then opens in your browser. Use **Quit app** when finished. Later local editing
 works offline. Windows 10/11 x64 only; macOS/Linux users should use source setup.
 Do not use GitHub's automatic "Source code" ZIP as an installer.
 
-Version **0.9.4** makes **Original source** and selectable subtitles the download
+Version **0.9.5** bundles Python 3.14.2, yt-dlp 2026.12.12, and verified FFmpeg 9.1 first-run tools. It checks official stable releases in the background and installs a verified update after a normal Quit app, retaining the previous installer. You can turn Auto-update off. Current dependencies do not guarantee anonymous YouTube access.
+
+Version **0.9.4** made **Original source** and selectable subtitles the download
 defaults. Ordinary video downloads copy both the selected video and audio without
 re-encoding. Adding subtitles or choosing another audio language does not reduce
 the chosen streams' quality. When the requested container cannot store those
@@ -88,7 +90,7 @@ YouTube requires its own Google upload permission. X and Facebook Page publishin
 require the platform tokens described below. Personal-profile sharing needs no
 Facebook token in ClipHarbor. Each installer user signs in to their own account.
 Advanced source builds need the publisher registration described below.
-[Release notes](packaging/RELEASE-0.9.4.md)
+[Release notes](packaging/RELEASE-0.9.5.md)
 explain the supported destinations and validation. The earlier Tcl/Tk startup
 fix remains included; install over the old version without deleting projects.
 
@@ -104,7 +106,7 @@ Windows security. Download only from this repository's releases. See
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Enable **Developer mode**, click **Load unpacked**, and select
    `%LOCALAPPDATA%\Programs\ClipHarbor\browser-extension` (inside your installation).
-   Alternatively, download [ClipHarbor-Extension-0.9.4.zip](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.4/ClipHarbor-Extension-0.9.4.zip),
+   Alternatively, download [ClipHarbor-Extension-0.9.5.zip](https://github.com/CarlFriGauss/clipharbor/releases/download/v0.9.5/ClipHarbor-Extension-0.9.5.zip),
    extract it to a permanent folder, and select that folder.
 4. Pin ClipHarbor to your browser toolbar. Open a video page, click ClipHarbor,
    choose the link, format and **This computer** or **Google Drive**, and download.
@@ -171,7 +173,7 @@ Facebook host or debugger permission.
 
 1. In Chrome/Edge’s Extensions page load the installed
    `%LOCALAPPDATA%\Programs\ClipHarbor\facebook-extension` folder, or extract
-   `ClipHarbor-Facebook-Companion-0.9.4.zip` from the release and load that folder.
+   `ClipHarbor-Facebook-Companion-0.9.5.zip` from the release and load that folder.
 2. Review its stronger **debugger** permission. Chrome does not allow this
    permission to be requested optionally. Although this companion’s code attaches
    only to the Facebook tab it creates, the browser permission itself is powerful
@@ -243,7 +245,7 @@ python3 -m venv .venv
 
 ### Linux / bash (Ubuntu or Debian)
 
-Install Python 3.10 or newer, FFmpeg, and Tk using your distribution's packages.
+Install Python 3.12 or newer, FFmpeg, and Tk using your distribution's packages.
 Install Node.js 22+ following the [Node.js instructions](https://nodejs.org/en/download)
 if your distribution's Node version is older.
 

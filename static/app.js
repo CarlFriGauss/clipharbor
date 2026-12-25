@@ -759,6 +759,26 @@ async function init() {
   }
   await discoverBackgroundJobs();
   setInterval(() => { if (!document.hidden) discoverBackgroundJobs(); }, 5000);
+  const updateButton = $("#autoUpdates");
+  async function refreshUpdates() {
+    try {
+      const current = await api("/api/desktop/updates");
+      updateButton.classList.toggle("hidden", !current.available);
+      if (!current.available) return;
+      updateButton.textContent = !current.enabled ? "Auto-update: Off" : current.pending ? "Update ready: " + current.pending : "Auto-update: On";
+      updateButton.setAttribute("aria-pressed", String(current.enabled));
+      updateButton.title = current.pending ? "Update " + current.pending + " is ready; it will install after a normal quit." : current.message;
+    } catch (_) { /* Updates are optional; offline editing must continue. */ }
+  }
+  updateButton.addEventListener("click", async () => {
+    try {
+      const current = await api("/api/desktop/updates");
+      await api("/api/desktop/updates", {method:"POST",body:JSON.stringify({enabled:!current.enabled})});
+      await refreshUpdates();
+    } catch (error) { toast("Update setting not saved", error.message, true); }
+  });
+  await refreshUpdates();
+  setInterval(() => { if (!document.hidden) refreshUpdates(); }, 30000);
   $("#quitApp").addEventListener("click",async()=>{
     if(!confirm("Quit ClipHarbor? Save your project first if you want to continue later. Closing this app stops its local server."))return;
     try{await api('/api/desktop/quit',{method:'POST',body:'{}'});stopTimelinePlayback();document.body.innerHTML='<main style="padding:4rem"><h1>ClipHarbor is closed</h1><p>You can close this tab. Use the desktop shortcut to open the app again.</p></main>';}

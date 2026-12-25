@@ -1,0 +1,100 @@
+name: Dependency qualification
+on:
+  schedule:
+    - cron: '21 2 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'requirements.txt'
+      - 'packaging/**'
+      - 'mediaforge/**'
+      - 'tests/**'
+      - '.github/workflows/dependency-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install current compatible dependencies
+        id: versions
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --upgrade -r packaging/build-requirements.txt pytest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip freeze | Sort-Object | Set-Content dependency-versions.txt
+          if (Compare-Object (Get-Content packaging/dependency-baseline.txt) (Get-Content dependency-versions.txt)) {
+            'changed=true' >> $env:GITHUB_OUTPUT
+          } else {
+            'changed=false' >> $env:GITHUB_OUTPUT
+          }
+      - name: Locate FFmpeg for source tests
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            "$env:ChocolateyInstall\bin" >> $env:GITHUB_PATH
+          }
+      - name: Regression tests
+        shell: pwsh
+        run: |
+          python -m pytest -q
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($test in @('extension_regressions.mjs','facebook_companion_regressions.mjs','timeline_regressions.cjs','source_tracks_regressions.cjs','export_submission_regressions.cjs')) {
+            node "tests/$test"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Prepare official build prerequisites
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.versions.outputs.changed == 'true')
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force packaging/vendor/licenses | Out-Null
+          $node = (Get-Command node.exe).Source
+          Copy-Item -LiteralPath $node -Destination packaging/vendor/node.exe
+          $nodeVersion = & node --version
+          Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$nodeVersion/LICENSE" -OutFile packaging/vendor/licenses/Node-LICENSE.txt
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Build and verify candidate installer
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.versions.outputs.changed == 'true')
+        shell: pwsh
+        env:
+          CLIPHARBOR_GOOGLE_REGISTRATION: ${{ secrets.CLIPHARBOR_GOOGLE_REGISTRATION }}
+        run: |
+          if ($env:CLIPHARBOR_GOOGLE_REGISTRATION) {
+            $env:CLIPHARBOR_GOOGLE_CLIENT_FILE = "$env:RUNNER_TEMP\clipharbor-google-client.json"
+            Set-Content -LiteralPath $env:CLIPHARBOR_GOOGLE_CLIENT_FILE -Value $env:CLIPHARBOR_GOOGLE_REGISTRATION -Encoding utf8
+            Remove-Item Env:\CLIPHARBOR_GOOGLE_REGISTRATION
+          }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          .\packaging\build.ps1 -Python (Get-Command python.exe).Source -Iscc $iscc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python packaging/collect-source-notices.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item dependency-versions.txt dist/installer/dependency-versions.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && steps.versions.outputs.changed == 'true')
+        with:
+          name: qualified-windows-candidate
+          path: dist/installer/*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-versions
+          path: dependency-versions.txt

@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.9.4"
+  #define AppVersion "0.9.5"
 #endif
 [Setup]
 AppId={{C4D10547-F495-4B40-A8C8-98B31505B3D1}
@@ -21,6 +21,11 @@ UninstallDisplayIcon={app}\ClipHarbor.exe
 CloseApplications=yes
 RestartApplications=no
 InfoAfterFile=FAMILY-README.txt
+
+; Clear only the old bundled Python package metadata on upgrade, not application
+; data or projects. Stale dist-info could otherwise misreport the active version.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal\*.dist-info"
 
 [Files]
 Source: "..\dist\ClipHarbor\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

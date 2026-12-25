@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import struct
+import socket
 import tempfile
 import time
 import threading
@@ -22,6 +23,9 @@ def main():
     exe = args.executable.resolve()
     with tempfile.TemporaryDirectory(prefix="clipharbor-smoke-") as temporary:
         root = Path(temporary)
+        # Native-host downloads must stay within the disposable smoke directory.
+        (root / "browser-downloads.json").write_text(json.dumps({
+            "outputDirectory": str(root / "downloads"), "destination": "local"}), encoding="utf-8")
         env = dict(os.environ, CLIPHARBOR_DATA_DIR=str(root),
                    PATH=str(Path(os.environ["SystemRoot"]) / "System32"))
         env.pop("PYTHONPATH", None)
@@ -92,7 +96,11 @@ def main():
             assert api("/api/projects/"+saved["id"])["name"] == "Installer smoke"
             tools = exe.parent / "_internal/tools"
             assert not (tools / "ffmpeg.exe").exists(), "Do not redistribute the upstream binary"
-            media_tools = root / "tools" / "autobuild-2024-12-31-13-02"
+            installed_tools = [item for item in (root / "tools").iterdir()
+                               if item.is_dir() and (item / "ffmpeg.exe").is_file()
+                               and (item / "ffprobe.exe").is_file()]
+            assert len(installed_tools) == 1, "Expected one complete installed FFmpeg release"
+            media_tools = installed_tools[0]
             media = root / "test.wav"
             subprocess.run([str(media_tools/"ffmpeg.exe"), "-v", "error", "-f", "lavfi", "-i",
                             "sine=frequency=500:duration=1", str(media)], env=env, check=True)

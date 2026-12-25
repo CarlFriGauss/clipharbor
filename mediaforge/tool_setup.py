@@ -12,13 +12,12 @@ import zipfile
 
 from .runtime import data_root
 
-RELEASE = "autobuild-2024-12-31-13-02"
-URL = (f"https://github.com/BtbN/FFmpeg-Builds/releases/download/{RELEASE}/"
-       "ffmpeg-N-118197-gbb85423142-win64-gpl.zip")
-SHA256 = "147c66f8f123270693fcfceaaf5b3cd2aed3836637ce1f411153f83fbd5eeca3"
+RELEASE = "ffmpeg-9.1-essentials_build"
+URL = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+SHA256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 FILES = {
-    "ffmpeg.exe": "256c95a113a4d222a487644e04aa535c313572994a2f78568662133e7d6d7b3a",
-    "ffprobe.exe": "b4e85f27d83f615d2344f91e868caea5dabe2386524bf195eed35f2106166bbd",
+    "ffmpeg.exe": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+    "ffprobe.exe": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
 }
 
 
@@ -77,7 +76,7 @@ def install(report, cancelled):
                 if digest(stage / name) != checksum:
                     raise RuntimeError("Media tool verification failed")
             for entry in source.namelist():
-                if entry.endswith("/LICENSE.txt"):
+                if entry.rsplit("/", 1)[-1].lower() in {"license", "license.txt"}:
                     (stage / "LICENSE.txt").write_bytes(source.read(entry))
         if cancelled.is_set():
             raise InterruptedError("Setup cancelled. Open ClipHarbor again to retry.")

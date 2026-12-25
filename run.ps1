@@ -54,7 +54,7 @@ function Find-Python {
     foreach ($Candidate in $Candidates) {
         $Found = Get-Command $Candidate -CommandType Application -ErrorAction SilentlyContinue
         if (-not $Found -or $Found.Source -like '*WindowsApps*') { continue }
-        if (Test-Tool $Found.Source @('-c', 'import sys, venv, ensurepip, tkinter; assert sys.version_info >= (3,10)')) { return $Found.Source }
+        if (Test-Tool $Found.Source @('-c', 'import sys, venv, ensurepip, tkinter; assert sys.version_info >= (3,12)')) { return $Found.Source }
     }
     return $null
 }
@@ -99,7 +99,7 @@ try {
         & $Runtime -m venv $Venv
         if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the app environment. Check write permissions and free disk space.' }
     }
-    if (-not (Test-Tool $AppPython @('-c', 'import sys; assert sys.version_info >= (3,10)'))) { throw "The environment at $Venv is not usable. Rename that folder and rerun; projects and media are separate." }
+    if (-not (Test-Tool $AppPython @('-c', 'import sys; assert sys.version_info >= (3,12)'))) { throw "The environment at $Venv is not usable. Rename that folder and rerun; projects and media are separate." }
     $Requirements = Join-Path $ProjectDirectory 'requirements.txt'
     $Fingerprint = (Get-FileHash -LiteralPath $Requirements -Algorithm SHA256).Hash
     $Stamp = Join-Path $Venv '.clipharbor-requirements'

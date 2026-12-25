@@ -195,6 +195,18 @@ def create_app() -> Flask:
             "instance": app.config.get("DESKTOP_TOKEN"),
         })
 
+    @app.route("/api/desktop/updates", methods=["GET", "POST"])
+    def desktop_updates():
+        manager = app.config.get("UPDATE_MANAGER")
+        if not manager:
+            return jsonify({"available": False})
+        if request.method == "POST":
+            enabled = _json().get("enabled")
+            if type(enabled) is not bool:
+                return jsonify({"error": "Choose whether to enable automatic updates."}), 400
+            manager.set_enabled(enabled)
+        return jsonify(manager.status())
+
     @app.post("/api/dialog/<kind>")
     def dialog(kind: str):
         if kind not in {"folder", "files", "cookies"}:

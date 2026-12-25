@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: daily
+    versioning-strategy: increase
+    groups:
+      runtime:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: "/packaging"
+    schedule:
+      interval: weekly
+    versioning-strategy: increase
+    groups:
+      build:
+        patterns: ["*"]

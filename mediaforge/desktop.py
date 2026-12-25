@@ -55,6 +55,26 @@ def show_error(message: str) -> None:
         print(message, file=sys.stderr)
 
 
+def bind_loopback_port(preferred: int):
+    """Own a loopback socket before handing it to Waitress.
+
+    Windows SO_REUSEADDR can permit two listeners on an occupied port.
+    Never let a different application receive ClipHarbor's launch requests.
+    """
+    for port in dict.fromkeys((preferred, 0)):
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            listener.bind(("127.0.0.1", port))
+            return listener
+        except OSError:
+            listener.close()
+            if port == 0:
+                raise
+    raise RuntimeError("Could not bind a local ClipHarbor port")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="ClipHarbor desktop launcher")
     parser.add_argument("--no-browser", action="store_true", help="Diagnostics only")
@@ -88,6 +108,8 @@ def main() -> int:
             show_error("ClipHarbor is already starting. Please wait, then open it again.")
         return 1
     server = None
+    updater = None
+    clean_quit = False
     try:
         if getattr(sys, "frozen", False):
             from .tool_setup import ensure_media_tools
@@ -101,12 +123,17 @@ def main() -> int:
         token = secrets.token_urlsafe(32)
         app = create_app()
         app.config.update(DESKTOP_TOKEN=token, SHUTDOWN_CALLBACK=stop.set)
+        # Isolated tests and source runs never make update requests.
+        if getattr(sys, "frozen", False) and sys.platform == "win32" and not os.environ.get("CLIPHARBOR_DATA_DIR") and (Path(sys.executable).parent / "unins000.exe").is_file():
+            from .updates import UpdateManager
+            updater = UpdateManager(root, VERSION)
+            app.config["UPDATE_MANAGER"] = updater
+        listener = bind_loopback_port(args.port)
         try:
-            server = create_server(app, host="127.0.0.1", port=args.port, threads=8)
-        except OSError:
-            if args.port == 0:
-                raise
-            server = create_server(app, host="127.0.0.1", port=0, threads=8)
+            server = create_server(app, sockets=[listener], threads=8)
+        except Exception:
+            listener.close()
+            raise
         port = int(server.effective_port)
         app.config["DESKTOP_PORT"] = port
         info = {"port": port, "token": token, "pid": os.getpid(), "version": VERSION}
@@ -116,12 +143,15 @@ def main() -> int:
         thread = threading.Thread(target=server.run, name="clipharbor-http", daemon=True)
         thread.start()
         logging.info("ClipHarbor %s listening on localhost:%s", VERSION, port)
+        if updater:
+            updater.start()
         if not args.no_browser:
             webbrowser.open(f"http://127.0.0.1:{port}/launch/{token}")
         while not stop.wait(.5):
             if not thread.is_alive():
                 raise RuntimeError("The local server stopped unexpectedly")
         logging.info("Clean shutdown requested")
+        clean_quit = True
         return 0
     except Exception as error:
         logging.exception("ClipHarbor startup failed")
@@ -134,3 +164,5 @@ def main() -> int:
             server.task_dispatcher.shutdown(timeout=10)
         info_path.unlink(missing_ok=True)
         lock.close()
+        if updater and clean_quit:
+            updater.install_after_exit(Path(sys.executable).parent)

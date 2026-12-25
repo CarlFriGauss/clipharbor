@@ -9,7 +9,7 @@ No terminal is needed. Network access is required for that first launch.
 
 ## Maintainer build
 
-From the repository root, create a clean Python 3.10+ x64 venv, then:
+From the repository root, create a clean Python 3.14+ x64 venv, then:
 
 ```powershell
 .\.build-env\Scripts\python.exe -m pip install -r packaging\build-requirements.txt
@@ -24,9 +24,9 @@ hashes when replacing vendor tools. Do not use an FFmpeg build with `--enable-no
 Read THIRD-PARTY-NOTICES.md. The spec deliberately excludes FFmpeg binaries;
 do not replace the explicit file list with the entire vendor directory.
 
-Outputs: `dist\installer\ClipHarbor-Setup-0.9.4-win-x64.exe`,
-`dist\installer\ClipHarbor-Extension-0.9.4.zip`, and
-`dist\installer\ClipHarbor-Facebook-Companion-0.9.4.zip`.
+Outputs: `dist\installer\ClipHarbor-Setup-0.9.5-win-x64.exe`,
+`dist\installer\ClipHarbor-Extension-0.9.5.zip`, and
+`dist\installer\ClipHarbor-Facebook-Companion-0.9.5.zip`.
 The build script reads `mediaforge.runtime.VERSION` and passes it to Inno Setup
 so the application and installer versions agree.
 
@@ -39,7 +39,7 @@ with only the two stable companion origins allowed. The native protocol separate
 download/Drive actions from Facebook task actions. The user loads each extension
 explicitly; no browser policy or forced extension installation is used.
 See [extension setup](../browser-extension/README.md) and
-[release notes](RELEASE-0.9.4.md). Store publication is a separate review step.
+[release notes](RELEASE-0.9.5.md). Store publication is a separate review step.
 
 The Facebook companion is separate because Chrome does not support optional
 debugger permission. Its code attaches only to its dedicated Facebook tab, but
@@ -71,7 +71,7 @@ startup and clean shutdown. It does not modify real projects.
 Keep the Inno AppId unchanged. Bump runtime.VERSION, HTML asset version strings
 and the installer AppVersion together. Quit the app and install the new setup
 over the old one. `%LOCALAPPDATA%\ClipHarbor` is outside the installation directory
-and survives upgrades and uninstall. The app does not auto-download updates.
+and survives upgrades and uninstall. Version 0.9.5 and newer can stage verified official updates in the background and install after a normal Quit app.
 
 For testing, `CLIPHARBOR_DATA_DIR` overrides the data directory and `--no-browser
 --port 0` selects an unused port without opening a tab. Normal launches choose
@@ -116,3 +116,21 @@ scopes and from YouTube's upload audit; complete those reviews where required.
 Do not return released builds to Google's testing mode: refresh tokens issued
 in testing expire after seven days. Replace any testing authorization through a
 fresh sign-in after switching to production.
+
+## 0.9.5 dependency maintenance
+The packaged application uses Python 3.14, the stable FFmpeg 9.1 essentials build and the current stable yt-dlp with
+its matching JavaScript support package. Rebuild in a clean x64 build environment
+(e.g. py -3.14 -m venv .build-env followed by pip install -r
+packaging/build-requirements.txt and packaging/build.ps1). Never update the
+frozen application by running pip in its installed directory. Dependabot proposes
+updates and Dependency qualification checks the current compatible packages daily;
+review the passing tests before releasing a new Windows installer with a higher
+version and a GitHub-published SHA-256 asset digest. Published stable installers
+from the official ClipHarbor repository are automatically staged by installed
+0.9.5+ clients, only after retaining the exact previous verified installer.
+Installation waits for a successful normal Quit app (not a browser tab closure).
+Switch Auto-update off in the header to opt out. Saved projects are not in the
+installer directory and are never removed by the updater. If needed, reinstall
+the previous verified installer in the per-user ClipHarbor updates folder.
+A release must actually be published to become available to installed clients;
+the qualification workflow does not itself publish or deploy.

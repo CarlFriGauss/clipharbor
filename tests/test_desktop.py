@@ -40,3 +40,14 @@ def test_quit_refuses_active_work(monkeypatch):
 def test_per_user_storage_override(monkeypatch, tmp_path):
     monkeypatch.setenv("CLIPHARBOR_DATA_DIR", str(tmp_path))
     assert data_root() == tmp_path
+
+def test_desktop_port_collision_uses_an_independent_listener():
+    import socket
+    from mediaforge.desktop import bind_loopback_port
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as other:
+        other.bind(("127.0.0.1",0))
+        other.listen()
+        preferred = other.getsockname()[1]
+        with bind_loopback_port(preferred) as app:
+            assert app.getsockname()[0] == "127.0.0.1"
+            assert app.getsockname()[1] != preferred

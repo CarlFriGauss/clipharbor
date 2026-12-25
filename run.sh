@@ -64,7 +64,7 @@ install_missing() {
 }
 find_python() {
     for candidate in "$prefix/bin/python" python3 python; do
-        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys, venv, ensurepip, tkinter; assert sys.version_info >= (3,10)' >/dev/null 2>&1; then
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys, venv, ensurepip, tkinter; assert sys.version_info >= (3,12)' >/dev/null 2>&1; then
             command -v "$candidate"
             return 0
         fi
@@ -112,7 +112,7 @@ if [[ ! -x "$app_python" ]]; then
     printf 'Preparing the app environment...\n'
     "$runtime" -m venv "$venv"
 fi
-"$app_python" -c 'import sys; assert sys.version_info >= (3,10)' || { printf 'The app environment is damaged. Rename .venv and rerun; projects and media are separate.\n' >&2; exit 1; }
+"$app_python" -c 'import sys; assert sys.version_info >= (3,12)' || { printf 'The app environment is damaged. Rename .venv and rerun; projects and media are separate.\n' >&2; exit 1; }
 fingerprint="$(sha256 "$project/requirements.txt")"
 stamp="$venv/.clipharbor-requirements"
 previous=''
